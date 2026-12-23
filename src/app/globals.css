@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+/*
+ * Colours come from the Titans Media brief: black page, dark red strip.
+ * Red means brand, selection or "this period". It never means "bad":
+ * problems are amber, so the two cannot be confused.
+ */
+:root {
+  color-scheme: dark;
+
+  --black: #000000;
+  --ink: #151515;
+  --raised: #1f1f1f;
+  --line: #2d2d2d;
+  --line-strong: #454545;
+  --text: #f4f4f4;
+  --text-2: #b4b4b4;
+  --text-3: #8f8f8f;
+  --brand: #a61414;
+  --brand-fill: #c4161c;
+  --brand-hover: #d71d24;
+  --brand-bright: #f0383e;
+  --good: #4cc76a;
+  --bad: #f2b33d;
+  --previous: #8c8c8c;
+  --hover: #1a1a1a;
+
+  --slab: 6px;
+  --slab-wide: clamp(16px, 3.2vw, 44px);
+  --sidebar: 248px;
+}
+
+@theme inline {
+  /* Names used by the shadcn/ui components */
+  --color-background: var(--ink);
+  --color-foreground: var(--text);
+  --color-card: var(--raised);
+  --color-muted: var(--raised);
+  --color-muted-foreground: var(--text-2);
+  --color-primary: var(--brand-fill);
+  --color-primary-foreground: #ffffff;
+  --color-primary-hover: var(--brand-hover);
+  --color-accent: var(--raised);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--bad);
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: #ffffff;
+
+  /* Names specific to this dashboard */
+  --color-sidebar: var(--black);
+  --color-subtle: var(--text-3);
+  --color-brand: var(--brand);
+  --color-brand-bright: var(--brand-bright);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-previous: var(--previous);
+  --color-hover: var(--hover);
+
+  --font-sans: var(--font-lato), var(--font-lato-ext), system-ui, sans-serif;
+  /* The sidebar moves to the top below "wide", the panels stack below "roomy". */
+  --breakpoint-wide: 821px;
+  --breakpoint-roomy: 1241px;
+
+  --radius-sm: 3px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    background: var(--ink);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* The red strip: wide on sign-in, then it narrows into the app's left edge. */
+.slab {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  width: var(--slab);
+  background: var(--brand);
+  transition: width 0.55s cubic-bezier(0.7, 0, 0.2, 1);
+}
+.slab[data-wide="true"] {
+  width: var(--slab-wide);
+}
+
+/*
+ * The falling wordmark on the sign-in page. The text is hidden only while its
+ * letters are in the air. If the script never runs, it appears after 3 seconds.
+ */
+.falling-wordmark {
+  position: relative;
+}
+.falling-wordmark > [data-falling] {
+  position: absolute;
+  inset: 0;
+}
+.falling-wordmark > [data-falling] > span {
+  white-space: pre;
+  will-change: transform;
+}
+.falling-wordmark:has(> [data-falling]) > :first-child {
+  visibility: hidden;
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .falling-wordmark:not([data-ready]) > :first-child {
+    visibility: hidden;
+    animation: show-wordmark 0s 3s forwards;
+  }
+}
+@keyframes show-wordmark {
+  to {
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
