@@ -78,11 +78,13 @@ flowchart LR
 - **28 days instead of 30.** Four full weeks compare the same weekdays with each other. Today is left out, because it is not over yet.
 - **Data is kept for 15 minutes,** which is how often Meta updates it. If a refresh fails, the last numbers stay, together with their age and the reason.
 - **Different currencies are never added up.** The dashboard asks for one ad account instead.
-- **Filters live in the address,** so a view can be reloaded, shared and undone with the Back button.
+- **Filters live in the address,** so a view can be reloaded, shared and undone with the Back button. A shared link also survives the sign-in page.
 - **Claude writes words, not numbers.** The server calculates every figure. If the text contains a figure that is not in the data, it is not shown. A summary is only requested after a click.
 
 ## Limits
 
+- Everyone who can sign in sees the same businesses: all that the access token can read. There are no roles.
+- All ad accounts of a business load at the same time. A business with hundreds of accounts would need a queue.
 - Data, failed sign-in counts and summary limits are kept in the memory of one server. After a restart they start again, and several servers each keep their own. A shared store such as Redis would be the next step.
 - Signing out removes the cookie from the browser. A copy made before that stays valid until its 8 hours are over.
 - Five failed sign-ins block one email from one network address for 15 minutes. The address comes from `x-forwarded-for`, so a host other than Vercel must set that header itself.

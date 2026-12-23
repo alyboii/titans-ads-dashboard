@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 export default function DashboardError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
     <Shell email={null}>
-      <Message page
+      <Message
+        page
         icon={CircleOff}
         title="Something went wrong here"
         // Next.js writes the same code next to the full error in the server log.

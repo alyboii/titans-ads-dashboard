@@ -1,12 +1,11 @@
 import { Building2 } from "lucide-react";
-import { createLoader } from "nuqs/server";
 import { Suspense } from "react";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { Message } from "@/components/dashboard/message";
 import { PROBLEM_ICONS } from "@/components/dashboard/problem-icon";
 import { RetryButton } from "@/components/dashboard/retry-button";
 import { MainSkeleton, Shell } from "@/components/dashboard/shell";
-import { filterParsers, pickedRange } from "@/lib/filters";
+import { loadFilters, pickedRange } from "@/lib/filters";
 import { connectionText, problemTitle } from "@/lib/problem-text";
 import type { BusinessList, Problem } from "@/lib/report";
 import { ads } from "@/server/ads";
@@ -14,8 +13,6 @@ import { isBadRequest } from "@/server/ads/service";
 import { env } from "@/server/env";
 import { isMetaError } from "@/server/meta/errors";
 import { requireUser } from "@/server/session";
-
-const loadFilters = createLoader(filterParsers);
 
 export default function DashboardPage({ searchParams }: PageProps<"/">) {
   return (
@@ -40,7 +37,8 @@ async function Loaded({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   if ("kind" in list) {
     return (
       <Shell email={email}>
-        <Message page
+        <Message
+          page
           icon={PROBLEM_ICONS[list.kind]}
           title={problemTitle(list.kind)}
           detail={list.traceId && `For Meta support: error ${list.code}, trace ${list.traceId}`}

@@ -21,7 +21,8 @@ export async function proxy(request: NextRequest) {
       { status: 401, headers: { "Cache-Control": "no-store" } },
     );
   }
-  return goTo("/login", request);
+  // The filters come along, so a shared link still opens its view after sign-in.
+  return goTo(pathname === "/" ? `/login${request.nextUrl.search}` : "/login", request);
 }
 
 // 303 turns a POST into a GET, so an expired form does not post to the next page.

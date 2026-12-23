@@ -4,6 +4,8 @@ import { formatMetric, formatWhole } from "./format";
 import { change, metric, type Tone } from "./metrics";
 import type { CampaignRow } from "./selection";
 
+const MIN_SHARE = 0.05;
+
 export type Finding = {
   tone: Tone;
   icon: "up" | "down" | "steady" | "warning" | "none";
@@ -40,6 +42,8 @@ export function findings(campaigns: CampaignRow[], range: ComparedRange, currenc
       return { campaign, now, before, cpa: change(now.cpa, before.cpa) };
     })
     .filter((row): row is typeof row & { cpa: number } => row.cpa !== null)
+    // With little money behind it, one conversion more or less already looks like big news.
+    .filter((row) => row.now.spend >= MIN_SHARE * now.spend)
     .sort((a, b) => b.cpa - a.cpa);
   const worst = byCpa.at(0);
   const best = byCpa.at(-1);

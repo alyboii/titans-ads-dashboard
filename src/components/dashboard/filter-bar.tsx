@@ -3,7 +3,7 @@
 import { Select } from "@/components/ui/select";
 import type { CampaignStatus } from "@/lib/ads";
 import { STATUS_LABELS, type Filters } from "@/lib/filters";
-import type { Selection } from "@/lib/selection";
+import type { CampaignRow, Selection } from "@/lib/selection";
 import { DateRange } from "./date-range";
 
 type Props = {
@@ -18,6 +18,14 @@ export function FilterBar({ filters, selection, timeZones, onChange }: Props) {
   const statuses = new Set(selection.all.map(({ status }) => status));
   if (filters.status) statuses.add(filters.status);
 
+  // Campaigns of different accounts often share a name.
+  const accounts = [...new Set(selection.matching.map(({ account }) => account))];
+  const option = ({ id, name }: CampaignRow) => (
+    <option key={id} value={id}>
+      {name}
+    </option>
+  );
+
   return (
     <div className="mt-5 mb-[18px] flex flex-wrap items-center gap-2.5">
       <Select
@@ -27,11 +35,13 @@ export function FilterBar({ filters, selection, timeZones, onChange }: Props) {
         onChange={(event) => onChange({ campaign: event.target.value || null })}
       >
         <option value="">All campaigns</option>
-        {selection.matching.map(({ id, name }) => (
-          <option key={id} value={id}>
-            {name}
-          </option>
-        ))}
+        {accounts.length > 1
+          ? accounts.map((account) => (
+              <optgroup key={account.id} label={account.name}>
+                {selection.matching.filter((campaign) => campaign.account === account).map(option)}
+              </optgroup>
+            ))
+          : selection.matching.map(option)}
       </Select>
       <Select
         aria-label="Status"

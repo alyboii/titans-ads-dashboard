@@ -7,7 +7,7 @@ export function Select({ className, ...props }: React.ComponentProps<"select">) 
   return (
     <span className={cn("relative block", className)}>
       <select
-        className="h-9 w-full appearance-none rounded-sm border bg-card pr-8 pl-3 text-[13px] font-bold text-ellipsis hover:border-input [&>option]:bg-card"
+        className="h-9 w-full appearance-none rounded-sm border bg-card pr-8 pl-3 text-[13px] font-bold text-ellipsis hover:border-input [&_optgroup]:bg-card [&_option]:bg-card"
         {...props}
       />
       <ChevronDown

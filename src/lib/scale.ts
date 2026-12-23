@@ -1,3 +1,7 @@
+/** True for a value with nothing on either side. A line needs two points, so it would not show. */
+export const isAlone = (values: (number | null)[], index: number): boolean =>
+  values[index] !== null && (values[index - 1] ?? null) === null && (values[index + 1] ?? null) === null;
+
 /** Round axis values from zero to just above "max", such as 0, 250, 500, 750, 1000. */
 export function ticks(max: number): number[] {
   if (!(max > 0)) return [0, 1];

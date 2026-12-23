@@ -11,7 +11,7 @@ async function signIn(page: Page, email = TEST_USER.email, password = TEST_USER.
 const dashboard = (page: Page) => page.getByRole("heading", { name: "All accounts" });
 
 test("without a session, pages redirect and endpoints answer 401", async ({ page, request }) => {
-  for (const path of ["/", "/campaigns?account=1", "/login/other"]) {
+  for (const path of ["/", "/campaigns", "/login/other"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/login");
   }
@@ -60,6 +60,21 @@ test("signing in opens the dashboard with a protected cookie", async ({ page, co
 
   await page.goto("/login");
   await expect(page).toHaveURL("/");
+});
+
+test("a shared link opens its view after sign-in", async ({ page }) => {
+  await page.goto("/?business=7003&metric=cpa");
+  await expect(page).toHaveURL("/login?business=7003&metric=cpa");
+  await page.getByLabel("Email").fill(TEST_USER.email);
+  // A failed try must not lose the view.
+  await page.getByLabel("Password").fill("wrong");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("#login-error")).toBeVisible();
+  await page.getByLabel("Password").fill(TEST_USER.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL("/?business=7003&metric=cpa");
+  await expect(page.getByText(/^Harbor Coffee, /)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "CPA per day" })).toBeVisible();
 });
 
 test("signing out ends the session, also for the Back button", async ({ page }) => {

@@ -1,5 +1,4 @@
-import { createLoader } from "nuqs/server";
-import { filterParsers, pickedRange } from "@/lib/filters";
+import { loadFilters, pickedRange } from "@/lib/filters";
 import { ads } from "@/server/ads";
 import { BadRequest } from "@/server/ads/service";
 import { endpoint } from "@/server/api";
@@ -7,8 +6,6 @@ import { summaries } from "@/server/summary";
 import { summaryFacts } from "@/server/summary/facts";
 
 export const maxDuration = 60;
-
-const loadFilters = createLoader(filterParsers);
 
 /**
  * Takes the same filters as the page and nothing else. The server looks up the

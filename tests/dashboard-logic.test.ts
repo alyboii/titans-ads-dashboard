@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { dailyTotals, totals, type AdAccount, type Campaign } from "@/lib/ads";
 import { eachDay, rangeProblem, withPrevious } from "@/lib/dates";
-import { pickedRange, shownRange } from "@/lib/filters";
+import { pickedRange, shownRange, viewPath } from "@/lib/filters";
 import { findings } from "@/lib/findings";
 import { formatAge, formatMetric, formatPeriod, formatTick } from "@/lib/format";
 import { change, tone } from "@/lib/metrics";
 import type { Report } from "@/lib/report";
-import { ticks } from "@/lib/scale";
+import { isAlone, ticks } from "@/lib/scale";
 import { select, type CampaignRow } from "@/lib/selection";
 
 const range = withPrevious({ since: "2026-12-08", until: "2026-12-14" });
@@ -98,6 +98,23 @@ describe("numbers as text", () => {
     expect([-1, 0, 5, 59, 60, 185].map(minutes)).toEqual([
       "just now", "just now", "5 min ago", "59 min ago", "1 hour ago", "3 hours ago",
     ]);
+  });
+});
+
+describe("a line with gaps", () => {
+  it("marks values that have no neighbour to connect to", () => {
+    const values = [null, 4, null, 5, 6, null, 0];
+    expect(values.map((_, index) => isAlone(values, index))).toEqual([false, true, false, false, false, false, true]);
+    expect(isAlone([3], 0)).toBe(true);
+  });
+});
+
+describe("the address after sign-in", () => {
+  it("keeps valid filters and drops everything else", () => {
+    expect(viewPath("")).toBe("/");
+    expect(viewPath("?business=7002&days=7&metric=cpa")).toBe("/?business=7002&days=7&metric=cpa");
+    expect(viewPath("?next=https://evil.example&days=9&metric=cpa")).toBe("/?metric=cpa");
+    expect(viewPath("//evil.example")).toBe("/");
   });
 });
 
@@ -196,6 +213,12 @@ describe("what changed", () => {
     expect(texts([better, campaign("b", steady, { ...steady, spend: 300, conversions: 30 })])[1]).toBe(
       "Campaign a | CPA is down 50% to €5.00, on 25% of the spend.",
     );
+  });
+
+  it("leaves out campaigns with hardly any of the spend", () => {
+    const tiny = campaign("t", { spend: 1, clicks: 1, conversions: 1 }, { spend: 4, clicks: 1, conversions: 1 });
+    const texted = texts([tiny, campaign("b", steady, steady)]);
+    expect(texted.join()).not.toContain("Campaign t");
   });
 
   it("does not make news out of noise", () => {

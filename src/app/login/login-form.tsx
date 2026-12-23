@@ -17,6 +17,14 @@ export function LoginForm() {
 
   return (
     <form action={action} className="grid gap-5">
+      {/* The page is prerendered, so only the browser knows which view was asked for. */}
+      <input
+        type="hidden"
+        name="view"
+        ref={(input) => {
+          if (input) input.value = window.location.search;
+        }}
+      />
       <div className="grid gap-1.5">
         <Label htmlFor="email">Email</Label>
         <Input

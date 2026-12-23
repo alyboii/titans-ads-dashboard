@@ -1,4 +1,6 @@
 import {
+  createLoader,
+  createSerializer,
   parseAsBoolean,
   parseAsNumberLiteral,
   parseAsString,
@@ -35,6 +37,13 @@ export const filterParsers = {
 };
 
 export type Filters = inferParserType<typeof filterParsers>;
+
+/** Reads the filters out of an address. Values that are not valid count as not set. */
+export const loadFilters = createLoader(filterParsers);
+const serialize = createSerializer(filterParsers);
+
+/** The dashboard address for a query string from outside. Only filters with a valid value are kept. */
+export const viewPath = (search: string): string => serialize("/", loadFilters(search));
 
 /** The dates someone picked, or null for "the last N days". Broken dates count as not picked. */
 export function pickedRange({ since, until }: Pick<Filters, "since" | "until">): Range | null {

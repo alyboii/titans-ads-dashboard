@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { viewPath } from "@/lib/filters";
 import { loginLimit } from "@/server/login-limit";
 import { startSession } from "@/server/session";
 import { checkCredentials } from "@/server/users";
@@ -39,5 +40,5 @@ export async function signIn(_previous: LoginState, formData: FormData): Promise
 
   loginLimit.clear(key);
   await startSession(user);
-  redirect("/");
+  redirect(viewPath(String(formData.get("view") ?? "").slice(0, 2000)));
 }

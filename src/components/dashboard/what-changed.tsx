@@ -24,7 +24,7 @@ export function WhatChanged({ findings, onCampaign, summary }: Props) {
         {findings.map(({ tone, icon, title, text, campaignId }) => {
           const Icon = ICONS[icon];
           return (
-            <li key={title} className="grid grid-cols-[16px_1fr] gap-2.5">
+            <li key={`${campaignId} ${title}`} className="grid grid-cols-[16px_1fr] gap-2.5">
               <Icon
                 aria-hidden="true"
                 className={cn("mt-[3px] size-4 text-subtle", tone === "good" && "text-good", tone === "bad" && "text-bad")}

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { dailyTotals, type ComparedRange } from "@/lib/ads";
 import { formatDay, formatMetric, formatTick } from "@/lib/format";
 import { change, metric, type MetricKey } from "@/lib/metrics";
-import { ticks } from "@/lib/scale";
+import { isAlone, ticks } from "@/lib/scale";
 import type { CampaignRow } from "@/lib/selection";
 import { Change } from "./change";
 
@@ -84,6 +84,8 @@ function Chart({ points, selected, compare, currency }: ViewProps) {
   const axis = ticks(Math.max(0, ...values.filter((value) => value !== null)));
   const top = axis[axis.length - 1];
   const last = points.length - 1;
+  const nowValues = points.map(({ now }) => now);
+  const beforeValues = points.map(({ before }) => before);
 
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -132,7 +134,9 @@ function Chart({ points, selected, compare, currency }: ViewProps) {
             dataKey="before"
             stroke="var(--previous)"
             strokeWidth={1.5}
-            dot={false}
+            dot={({ key, index, cx, cy }) =>
+              isAlone(beforeValues, index) ? <circle key={key} cx={cx} cy={cy} r={2.5} fill="var(--previous)" /> : <g key={key} />
+            }
             activeDot={{ r: 4, fill: "var(--previous)", stroke: "var(--ink)", strokeWidth: 2 }}
             animationDuration={650}
           />
@@ -144,9 +148,11 @@ function Chart({ points, selected, compare, currency }: ViewProps) {
           fill="var(--brand-bright)"
           fillOpacity={0.1}
           // Marks the latest day. The other days get a dot while pointed at.
-          dot={({ key, index, cx, cy, value }) =>
-            index === last && value !== null ? (
+          dot={({ key, index, cx, cy }) =>
+            index === last && nowValues[index] !== null ? (
               <circle key={key} cx={cx} cy={cy} r={4.5} fill="var(--brand-bright)" stroke="var(--ink)" strokeWidth={2} />
+            ) : isAlone(nowValues, index) ? (
+              <circle key={key} cx={cx} cy={cy} r={3} fill="var(--brand-bright)" />
             ) : (
               <g key={key} />
             )
