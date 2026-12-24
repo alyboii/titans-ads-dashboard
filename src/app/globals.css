@@ -84,6 +84,16 @@
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
   }
+  html {
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  input {
+    caret-color: var(--brand-bright);
+  }
+  ::selection {
+    background: var(--brand-fill);
+    color: #ffffff;
+  }
   button:not(:disabled) {
     cursor: pointer;
   }
@@ -142,6 +152,12 @@
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }
 

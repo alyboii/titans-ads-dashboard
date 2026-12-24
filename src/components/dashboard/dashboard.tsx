@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { totals, type Business } from "@/lib/ads";
 import { filterParsers, pickedRange, shownRange, type Filters } from "@/lib/filters";
-import { findings } from "@/lib/findings";
+import { findings, verdict } from "@/lib/findings";
 import { formatAge, formatPeriod } from "@/lib/format";
 import { problemText, problemTitle } from "@/lib/problem-text";
 import type { AccountReport, ApiError, BusinessList, Report } from "@/lib/report";
@@ -27,6 +27,7 @@ import { MainSkeleton, Shell } from "./shell";
 import { Sidebar } from "./sidebar";
 import { Trend } from "./trend";
 import { useReport, type InitialReport } from "./use-report";
+import { Verdict } from "./verdict";
 import { WhatChanged } from "./what-changed";
 
 type Props = {
@@ -136,7 +137,8 @@ function Content({ business, report, range, claude, filters, change, loading, ..
     [report, filters.account, filters.campaign, filters.status],
   );
   const { account, all, matching, campaign, counted, currency } = selection;
-  const { metric, compare } = filters;
+  const { compare } = filters;
+  const metric = filters.metric ?? (totals(counted, range).cpa === null ? "spend" : "cpa");
 
   const inView = account ? [account] : report.accounts;
   const saved = inView.flatMap(({ savedAt }) => savedAt ?? []);
@@ -229,6 +231,7 @@ function Content({ business, report, range, claude, filters, change, loading, ..
           </Message>
         ) : (
           <>
+            <Verdict {...verdict(counted, range, currency, compare)} />
             <MetricStrip
               now={totals(counted, range)}
               before={compare ? totals(counted, range.previous) : null}
@@ -254,9 +257,7 @@ function Content({ business, report, range, claude, filters, change, loading, ..
                     />
                   ) : (
                     report.source === "sample" && (
-                      <p className="mt-1 mb-4 text-[13px] text-subtle">
-                        Written by fixed rules. With an Anthropic API key on the server, Claude can add a summary.
-                      </p>
+                      <p className="mt-1 mb-4 text-[13px] text-subtle">Written by fixed rules, not by AI.</p>
                     )
                   )
                 }

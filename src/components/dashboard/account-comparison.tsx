@@ -36,14 +36,14 @@ export function AccountComparison({ accounts, range, selectedId }: Props) {
               key={account.id}
               className={cn("relative border-b align-top font-normal", account.id === selectedId && "font-bold")}
             >
-              <th scope="row" className={cn("pt-2.5 pb-[22px] text-left", account.id !== selectedId && "font-normal")}>
+              <th scope="row" className={cn("pt-2.5 pb-5 text-left", account.id !== selectedId && "font-normal")}>
                 {account.name}
                 {sum && comparable && most > 0 && (
                   // Placed inside the row, so it spans all three columns.
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "absolute bottom-2.5 left-0 h-2 rounded-r-lg bg-[#7a7a7a] transition-[width] duration-500",
+                      "absolute bottom-2.5 left-0 h-1 bg-previous/60 transition-[width] duration-500",
                       account.id === selectedId && "bg-brand-bright",
                     )}
                     style={{ width: `${(sum.spend / most) * 100}%` }}

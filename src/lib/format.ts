@@ -23,18 +23,22 @@ export function formatMetric(value: number | null, kind: Metric["kind"], currenc
   return value === null ? EMPTY : new Intl.NumberFormat(LOCALE, numberStyle(kind, currency)).format(value);
 }
 
-/** Short labels for a chart axis that ends at "top", such as "€750" or "1.5K". */
-export function formatTick(value: number, kind: Metric["kind"], currency: string, top: number): string {
+/** Short labels for the values of a chart axis, such as "€750" or "1.5K". All get the same number of decimals. */
+export function formatTick(value: number, kind: Metric["kind"], currency: string, axis: number[]): string {
+  const decimals = (values: number[]) =>
+    Math.min(2, Math.max(...values.map((each) => String(Number(each.toPrecision(10))).split(".")[1]?.length ?? 0)));
   if (kind === "percent") {
-    return new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 2 }).format(value);
+    const digits = decimals(axis.map((each) => each * 100));
+    return new Intl.NumberFormat(LOCALE, { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
   }
   const money = kind === "count" ? {} : { style: "currency" as const, currency };
-  const digits =
-    top >= 10_000
+  const digits = decimals(axis) > 0 ? 2 : 0;
+  const size =
+    axis[axis.length - 1] >= 10_000
       ? { notation: "compact" as const, minimumFractionDigits: 0, maximumFractionDigits: 1 }
-      : { minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2 };
+      : { minimumFractionDigits: digits, maximumFractionDigits: digits };
   // en-US writes "K" and "M", which are easier to read than en-GB's "k" and "m".
-  return new Intl.NumberFormat("en-US", { ...money, ...digits }).format(value);
+  return new Intl.NumberFormat("en-US", { ...money, ...size }).format(value);
 }
 
 /** The size of a change without its direction, which an arrow or a word shows: 0.407 becomes "40.7%". */

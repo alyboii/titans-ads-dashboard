@@ -18,7 +18,7 @@ export function WhatChanged({ findings, onCampaign, summary }: Props) {
       <h2 className="text-[17px] leading-8 font-black">What changed</h2>
       {summary}
       {findings.length === 0 && (
-        <p className="mt-2.5 text-muted-foreground">There is no earlier period with conversions to compare with.</p>
+        <p className="mt-2.5 text-muted-foreground">No campaign moved enough to stand out.</p>
       )}
       <ul className="mt-2.5 grid gap-4">
         {findings.map(({ tone, icon, title, text, campaignId }) => {

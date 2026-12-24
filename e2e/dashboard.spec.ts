@@ -127,8 +127,8 @@ test("the table sorts both ways and keeps empty values last", async ({ page }) =
 
 test("the chart can be read with the keyboard and as a table", async ({ page }) => {
   await page.goto("/");
-  const section = page.getByRole("region", { name: "Spend per day" });
-  await expect(section.locator(".recharts-area-curve")).toBeVisible();
+  const section = page.getByRole("region", { name: "CPA per day" });
+  await expect(section.locator(".recharts-line-curve").last()).toBeVisible();
   await section.locator("svg.recharts-surface").first().focus();
   await page.keyboard.press("ArrowRight");
   const tooltip = section.locator("dl");
@@ -139,6 +139,23 @@ test("the chart can be read with the keyboard and as a table", async ({ page }) 
 
   await section.getByRole("button", { name: "Table" }).click();
   await expect(section.getByRole("region", { name: "Daily values" }).locator("tbody tr")).toHaveCount(28);
+});
+
+test("the page starts with the result, and the chart shows its subject", async ({ page }) => {
+  await page.goto("/");
+  const headline = page.getByRole("heading", { name: /conversion/ });
+  await expect(headline).toContainText(/€\d/);
+  await expect(page.getByRole("heading", { name: "CPA per day" })).toBeVisible();
+  await expect(page.getByText(/Biggest gap/)).toBeVisible();
+
+  await page.getByRole("switch", { name: /Compare/ }).uncheck();
+  await expect(headline).toContainText("Each conversion costs");
+  await expect(page.getByText(/Biggest gap/)).toBeHidden();
+
+  // A campaign without conversions has no CPA, so there is nothing to draw.
+  await page.getByRole("button", { name: "Brand film", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /Each click costs/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Spend per day" })).toBeVisible();
 });
 
 test("What changed leads to the campaign it talks about", async ({ page }) => {

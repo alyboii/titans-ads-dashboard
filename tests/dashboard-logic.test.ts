@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { dailyTotals, totals, type AdAccount, type Campaign } from "@/lib/ads";
 import { eachDay, rangeProblem, withPrevious } from "@/lib/dates";
 import { pickedRange, shownRange, viewPath } from "@/lib/filters";
-import { findings } from "@/lib/findings";
+import { findings, verdict } from "@/lib/findings";
 import { formatAge, formatMetric, formatPeriod, formatTick } from "@/lib/format";
+import { gaps, widestGap } from "@/lib/gap";
 import { change, tone } from "@/lib/metrics";
 import type { Report } from "@/lib/report";
 import { isAlone, ticks } from "@/lib/scale";
@@ -87,10 +88,10 @@ describe("numbers as text", () => {
   });
 
   it("stay short on the axis", () => {
-    expect(formatTick(750, "money", "EUR", 1000)).toBe("€750");
-    expect(formatTick(2.5, "price", "EUR", 10)).toBe("€2.50");
-    expect(formatTick(150_000, "count", "EUR", 200_000)).toBe("150K");
-    expect(formatTick(0.015, "percent", "EUR", 0.02)).toBe("1.5%");
+    expect(formatTick(750, "money", "EUR", [0, 250, 500, 750, 1000])).toBe("€750");
+    expect(formatTick(5, "price", "EUR", [2.5, 5, 7.5])).toBe("€5.00");
+    expect(formatTick(150_000, "count", "EUR", [0, 50_000, 100_000, 150_000, 200_000])).toBe("150K");
+    expect(formatTick(0.01, "percent", "EUR", [0, 0.005, 0.01, 0.015, 0.02])).toBe("1.0%");
   });
 
   it("say how old the data is", () => {
@@ -109,6 +110,27 @@ describe("a line with gaps", () => {
   });
 });
 
+describe("the space between two lines", () => {
+  it("is cut where the lines cross", () => {
+    expect(gaps([4, 1, 1], [1, 2, 2])).toEqual([
+      { above: true, outline: [[0, 4], [0.75, 1.75], [0.75, 1.75], [0, 1]] },
+      { above: false, outline: [[0.75, 1.75], [1, 1], [2, 1], [2, 2], [1, 2], [0.75, 1.75]] },
+    ]);
+  });
+
+  it("leaves out equal lines and days without a value", () => {
+    expect(gaps([2, 2, 2], [2, 2, 2])).toEqual([]);
+    expect(gaps([3, null, 3, 3], [1, 1, 1, 1])).toEqual([
+      { above: true, outline: [[2, 3], [3, 3], [3, 1], [2, 1]] },
+    ]);
+  });
+
+  it("knows the day with the biggest difference, in either direction", () => {
+    expect(widestGap([3, 1, null, 4], [2, 5, 90, 3])).toBe(1);
+    expect(widestGap([1, null], [1, 7])).toBeNull();
+  });
+});
+
 describe("the address after sign-in", () => {
   it("keeps valid filters and drops everything else", () => {
     expect(viewPath("")).toBe("/");
@@ -124,6 +146,10 @@ describe("axis values", () => {
     expect(ticks(0.0171)).toEqual([0, 0.005, 0.01, 0.015, 0.02]);
     expect(ticks(1000).at(-1)).toBe(1000);
     expect(ticks(0)).toEqual([0, 1]);
+    // Close together and far from zero: zoomed in. Otherwise the axis starts at zero.
+    expect(ticks(8.9, 6.9)).toEqual([6.5, 7, 7.5, 8, 8.5, 9]);
+    expect(ticks(8.9, 4)).toEqual([0, 2.5, 5, 7.5, 10]);
+    expect(ticks(5, 5)[0]).toBe(0);
     for (const max of [0.31, 1, 7, 99, 101, 12_345, 987_654]) {
       const values = ticks(max);
       expect(values.at(-1)).toBeGreaterThanOrEqual(max);
@@ -193,24 +219,55 @@ describe("the selection", () => {
 describe("what changed", () => {
   const texts = (rows: Campaign[]) => findings(rows.map(row), range, "EUR").map(({ title, text }) => `${title} | ${text}`);
 
+  const headline = (rows: Campaign[], compare = true) => {
+    const { title, text } = verdict(rows.map(row), range, "EUR", compare);
+    return `${title} | ${text}`;
+  };
+
+  it("starts with the result in one sentence", () => {
+    const pricier = campaign("a", steady, { spend: 100, clicks: 50, conversions: 5 });
+    const both = [pricier, campaign("b", steady, steady)];
+    expect(headline(both)).toBe(
+      "Each conversion now costs €13.33, 33.3% more than before | Spend did not change and conversions fell 25% against the previous 7 days.",
+    );
+    expect(headline(both, false)).toBe("Each conversion costs €13.33 | €1,400 spent and 105 conversions in 7 days.");
+    expect(headline([campaign("a", steady, { ...steady, conversions: 20 })])).toMatch(/^Each conversion now costs €5.00, 50.0% less than before/);
+    expect(headline([campaign("a", steady, steady)])).toMatch(/^Cost per conversion held at €10.00 \|/);
+  });
+
+  it("has a headline without conversions too", () => {
+    expect(headline([campaign("f", awareness, awareness)])).toBe(
+      "Each click costs €10.00 | €350 spent in 7 days. This objective has no conversions to count.",
+    );
+    expect(headline([campaign("a", steady, { ...steady, conversions: 0 })])).toBe(
+      "No conversions in this period | €700 spent in 7 days.",
+    );
+  });
+
+  it("explains one campaign with its two causes", () => {
+    expect(texts([campaign("a", steady, { spend: 100, clicks: 50, conversions: 5 })])).toEqual([
+      "Cost per click rose 100% | From €1.00 to €2.00.",
+      "Conversions per click held steady | From 10.00% to 10.00% of the clicks.",
+    ]);
+  });
+
   it("explains a higher CPA with the price of a click", () => {
     const pricier = campaign("a", steady, { spend: 100, clicks: 50, conversions: 5 });
     expect(texts([pricier, campaign("b", steady, steady)])).toEqual([
-      "Each conversion now costs €13.33 | Spend did not change and conversions fell 25% against the previous 7 days.",
       "Campaign a | CPA is up 100% to €20.00. CPC moved from €1.00 to €2.00.",
     ]);
   });
 
   it("explains a higher CPA with fewer conversions per click", () => {
     const weaker = campaign("a", steady, { spend: 100, clicks: 100, conversions: 5 });
-    expect(texts([weaker, campaign("b", steady, steady)])[1]).toBe(
+    expect(texts([weaker, campaign("b", steady, steady)])[0]).toBe(
       "Campaign a | CPA is up 100% to €20.00. Conversions per click moved from 10.00% to 5.00%.",
     );
   });
 
   it("names the campaign that got cheaper and its share of the spend", () => {
     const better = campaign("a", steady, { spend: 100, clicks: 100, conversions: 20 });
-    expect(texts([better, campaign("b", steady, { ...steady, spend: 300, conversions: 30 })])[1]).toBe(
+    expect(texts([better, campaign("b", steady, { ...steady, spend: 300, conversions: 30 })])[0]).toBe(
       "Campaign a | CPA is down 50% to €5.00, on 25% of the spend.",
     );
   });
@@ -222,9 +279,7 @@ describe("what changed", () => {
   });
 
   it("does not make news out of noise", () => {
-    expect(texts([campaign("a", steady, steady), campaign("b", steady, steady)])).toEqual([
-      "Cost per conversion held at €10.00 | Spend did not change and conversions did not change against the previous 7 days.",
-    ]);
+    expect(texts([campaign("a", steady, steady), campaign("b", steady, steady)])).toEqual([]);
   });
 
   it("says why a campaign has no CPA, and stays silent without data", () => {

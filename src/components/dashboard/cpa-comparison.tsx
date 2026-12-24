@@ -1,7 +1,9 @@
 import { totals, type ComparedRange } from "@/lib/ads";
 import { formatMetric, formatTick } from "@/lib/format";
+import { change, tone } from "@/lib/metrics";
 import { ticks } from "@/lib/scale";
 import type { CampaignRow } from "@/lib/selection";
+import { cn } from "@/lib/utils";
 
 const MAX_ROWS = 10;
 const GRID = "grid grid-cols-[112px_minmax(0,1fr)_60px] items-center gap-2.5 wide:grid-cols-[minmax(120px,210px)_minmax(0,1fr)_66px] wide:gap-4";
@@ -50,7 +52,11 @@ export function CpaComparison({ campaigns, range, compare, currency }: Props) {
                     <>
                       <span
                         aria-hidden="true"
-                        className="absolute top-[calc(50%-1px)] h-0.5 bg-[#6a6a6a] transition-[left,width] duration-500"
+                        className={cn(
+                          "absolute top-[calc(50%-3px)] h-1.5 bg-previous/50 transition-[left,width] duration-500",
+                          news(now, before) === "good" && "bg-good/50",
+                          news(now, before) === "bad" && "bg-bad/50",
+                        )}
                         style={{ left: at(Math.min(now, before)), width: at(Math.abs(now - before)) }}
                       />
                       <Dot className="bg-previous" left={at(before)} />
@@ -74,7 +80,7 @@ export function CpaComparison({ campaigns, range, compare, currency }: Props) {
                   className={`absolute top-0.5 ${index === 0 ? "" : index === axis.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
                   style={{ left: at(value) }}
                 >
-                  {formatTick(value, "price", currency, top)}
+                  {formatTick(value, "price", currency, axis)}
                 </span>
               ))}
             </span>
@@ -87,6 +93,8 @@ export function CpaComparison({ campaigns, range, compare, currency }: Props) {
     </section>
   );
 }
+
+const news = (now: number, before: number) => tone(change(now, before) ?? 0, "down");
 
 function Key({ className, children }: { className: string; children: string }) {
   return (

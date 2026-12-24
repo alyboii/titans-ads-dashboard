@@ -38,8 +38,8 @@ export function Header(props: Props) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div>
-        <h1 className="text-[28px] leading-[1.1] font-black">{props.title}</h1>
-        <p className="mt-1.5 text-muted-foreground">{props.subtitle}</p>
+        <h1 className="text-xl leading-[1.2] font-black">{props.title}</h1>
+        <p className="mt-0.5 text-muted-foreground">{props.subtitle}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3.5 text-[13px] text-muted-foreground">
         {props.sample && (

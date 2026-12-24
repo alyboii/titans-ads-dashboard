@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 340" role="img" aria-labelledby="flow-title flow-desc" font-family="Lato, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="flow-title">How the numbers reach the browser</title>
+  <desc id="flow-desc">The browser asks the server. There, a session check, the pages and API routes, a cache of 15 minutes and a read-only Meta client follow each other. Only the Meta client talks to the Meta Graph API and holds the access token. Without a token, sample data answers instead.</desc>
+  <defs>
+    <marker id="flow-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 Z" fill="#b5b5b5"/></marker>
+    <marker id="flow-arrow-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 Z" fill="#f0383e"/></marker>
+  </defs>
+  <rect width="1040" height="340" rx="8" fill="#151515"/>
+  <rect x="168" y="32" width="616" height="280" rx="6" fill="#1e1e1e" stroke="#3a3a3a"/>
+  <text x="188" y="62" font-size="15" font-weight="700" fill="#ffffff">Server</text>
+  <text x="764" y="62" font-size="14" text-anchor="end" fill="#b5b5b5">The access token never reaches the browser</text>
+  <line x1="128" y1="132" x2="186" y2="132" stroke="#b5b5b5" stroke-width="1.5" marker-end="url(#flow-arrow)"/>
+  <line x1="308" y1="132" x2="338" y2="132" stroke="#b5b5b5" stroke-width="1.5" marker-end="url(#flow-arrow)"/>
+  <line x1="460" y1="132" x2="490" y2="132" stroke="#b5b5b5" stroke-width="1.5" marker-end="url(#flow-arrow)"/>
+  <line x1="612" y1="132" x2="642" y2="132" stroke="#b5b5b5" stroke-width="1.5" marker-end="url(#flow-arrow)"/>
+  <line x1="764" y1="132" x2="830" y2="132" stroke="#f0383e" stroke-width="1.5" marker-end="url(#flow-arrow-accent)"/>
+  <line x1="704" y1="164" x2="704" y2="230" stroke="#b5b5b5" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#flow-arrow)"/>
+  <rect x="24" y="100" width="104" height="64" rx="4" fill="#000000" stroke="#5a5a5a" stroke-width="1"/>
+  <text x="76" y="129" font-size="15.5" font-weight="700" text-anchor="middle" fill="#ffffff">Browser</text>
+  <text x="76" y="149" font-size="14" text-anchor="middle" fill="#b5b5b5">no keys</text>
+  <rect x="188" y="100" width="120" height="64" rx="4" fill="#000000" stroke="#5a5a5a" stroke-width="1"/>
+  <text x="248" y="129" font-size="15.5" font-weight="700" text-anchor="middle" fill="#ffffff">Session check</text>
+  <text x="248" y="149" font-size="14" text-anchor="middle" fill="#b5b5b5">comes first</text>
+  <rect x="340" y="100" width="120" height="64" rx="4" fill="#000000" stroke="#5a5a5a" stroke-width="1"/>
+  <text x="400" y="129" font-size="15.5" font-weight="700" text-anchor="middle" fill="#ffffff">Routes</text>
+  <text x="400" y="149" font-size="14" text-anchor="middle" fill="#b5b5b5">pages, API</text>
+  <rect x="492" y="100" width="120" height="64" rx="4" fill="#000000" stroke="#5a5a5a" stroke-width="1"/>
+  <text x="552" y="129" font-size="15.5" font-weight="700" text-anchor="middle" fill="#ffffff">Cache</text>
+  <text x="552" y="149" font-size="14" text-anchor="middle" fill="#b5b5b5">15 minutes</text>
+  <rect x="644" y="100" width="120" height="64" rx="4" fill="#000000" stroke="#f0383e" stroke-width="2"/>
+  <text x="704" y="129" font-size="15.5" font-weight="700" text-anchor="middle" fill="#ffffff">Meta client</text>
+  <text x="704" y="149" font-size="14" text-anchor="middle" fill="#b5b5b5">read-only</text>
+  <rect x="832" y="100" width="184" height="64" rx="4" fill="#000000" stroke="#5a5a5a" stroke-width="1"/>
+  <text x="924" y="129" font-size="15.5" font-weight="700" text-anchor="middle" fill="#ffffff">Meta Graph API</text>
+  <text x="924" y="149" font-size="14" text-anchor="middle" fill="#b5b5b5">v27.0, GET only</text>
+  <rect x="644" y="232" width="120" height="56" rx="4" fill="#000000" stroke="#5a5a5a" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="704" y="257" font-size="15.5" font-weight="700" text-anchor="middle" fill="#ffffff">Sample data</text>
+  <text x="704" y="277" font-size="14" text-anchor="middle" fill="#b5b5b5">Meta’s format</text>
+  <text font-size="14" fill="#b5b5b5"><tspan x="188" y="192">Without a session:</tspan><tspan x="188" y="212">the sign-in page,</tspan><tspan x="188" y="232">or a 401 for data</tspan></text>
+  <text font-size="14" fill="#b5b5b5"><tspan x="492" y="192">If Meta fails, the</tspan><tspan x="492" y="212">last numbers stay,</tspan><tspan x="492" y="232">with their age</tspan></text>
+  <text x="692" y="203" font-size="14" text-anchor="end" fill="#b5b5b5">no token</text>
+</svg>

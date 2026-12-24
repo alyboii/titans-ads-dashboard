@@ -48,9 +48,11 @@ export function MainSkeleton() {
   return (
     <div role="status">
       <span className="sr-only">Loading ad data</span>
-      <Block className="h-8 w-56" />
-      <Block className="mt-2.5 h-4 w-80 max-w-full" />
+      <Block className="h-6 w-40" />
+      <Block className="mt-2 h-4 w-80 max-w-full" />
       <Block className="mt-5 h-9 w-full max-w-[680px]" />
+      <Block className="mt-7 h-9 w-full max-w-[640px]" />
+      <Block className="mt-3 mb-7 h-4 w-96 max-w-full" />
       <Block className="mt-[18px] h-[112px]" />
       <Block className="mt-7 h-[420px]" />
     </div>

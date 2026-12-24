@@ -1,7 +1,7 @@
 import { totals, type ComparedRange } from "./ads";
 import { countDays } from "./dates";
-import { formatMetric, formatWhole } from "./format";
-import { change, metric, type Tone } from "./metrics";
+import { formatChange, formatMetric, formatWhole } from "./format";
+import { change, metric, tone, type Tone } from "./metrics";
 import type { CampaignRow } from "./selection";
 
 const MIN_SHARE = 0.05;
@@ -14,27 +14,76 @@ export type Finding = {
   campaignId?: string;
 };
 
+export type VerdictText = { title: string; text: string };
+
 /**
- * Says in words what moved. Plain rules, so the same numbers always give the
- * same text and every sentence can be traced back to a calculation.
+ * The most important result in one sentence. Plain rules, so the same numbers
+ * always give the same text and every sentence can be traced to a calculation.
  */
+export function verdict(campaigns: CampaignRow[], range: ComparedRange, currency: string, compare: boolean): VerdictText {
+  const now = totals(campaigns, range);
+  const before = compare ? totals(campaigns, range.previous) : null;
+  const days = formatDays(countDays(range));
+  const price = (value: number | null) => formatMetric(value, "price", currency);
+  const spent = `${formatMetric(now.spend, "money", currency)} spent`;
+
+  if (now.conversions === null) {
+    return {
+      title: now.cpc === null ? spent : `Each click costs ${price(now.cpc)}`,
+      text: `${spent} in ${days}. This objective has no conversions to count.`,
+    };
+  }
+  if (now.cpa === null) return { title: "No conversions in this period", text: `${spent} in ${days}.` };
+
+  const cpa = change(now.cpa, before?.cpa ?? null);
+  if (cpa === null || !before) {
+    return {
+      title: `Each conversion costs ${price(now.cpa)}`,
+      text: `${spent} and ${formatMetric(now.conversions, "count", currency)} conversions in ${days}.`,
+    };
+  }
+  return {
+    title:
+      Math.abs(cpa) < 0.01
+        ? `Cost per conversion held at ${price(now.cpa)}`
+        : `Each conversion now costs ${price(now.cpa)}, ${formatChange(cpa)} ${cpa > 0 ? "more" : "less"} than before`,
+    text: `Spend ${moved(change(now.spend, before.spend))} and conversions ${moved(change(now.conversions, before.conversions))} against the previous ${days}.`,
+  };
+}
+
+/** What is behind the result: the campaigns that moved, or for one campaign its two causes. */
 export function findings(campaigns: CampaignRow[], range: ComparedRange, currency: string): Finding[] {
   const period = (rows: CampaignRow[]) => ({ now: totals(rows, range), before: totals(rows, range.previous) });
   const price = (value: number | null) => formatMetric(value, "price", currency);
   const found: Finding[] = [];
 
+  const percent = (value: number | null) => formatMetric(value, "percent", currency);
   const { now, before } = period(campaigns);
-  const cpa = change(now.cpa, before.cpa);
-  if (cpa !== null) {
-    const steady = Math.abs(cpa) < 0.01;
-    found.push({
-      tone: steady ? "neutral" : cpa < 0 ? "good" : "bad",
-      icon: steady ? "steady" : cpa < 0 ? "down" : "up",
-      title: steady ? `Cost per conversion held at ${price(now.cpa)}` : `Each conversion now costs ${price(now.cpa)}`,
-      text: `Spend ${moved(change(now.spend, before.spend))} and conversions ${moved(change(now.conversions, before.conversions))} against the previous ${countDays(range)} days.`,
-    });
+  // CPA is CPC divided by conversions per click, so one of the two explains it.
+  const rate = ({ conversions, clicks }: typeof now) => (clicks ? (conversions ?? 0) / clicks : null);
+
+  if (campaigns.length < 2) {
+    if (now.cpa === null || before.cpa === null) return withoutConversions(campaigns);
+    const cause = (name: string, value: number | null, text: string, better: "up" | "down"): Finding => {
+      const news = tone(value ?? 0, better);
+      return {
+        tone: news,
+        icon: news === "neutral" ? "steady" : (value ?? 0) > 0 ? "up" : "down",
+        // The text below shows both values, so "did not change" could contradict it.
+        title: `${name} ${Math.abs(value ?? 0) < 0.005 ? "held steady" : moved(value)}`,
+        text,
+      };
+    };
+    return [
+      cause("Cost per click", change(now.cpc, before.cpc), `From ${price(before.cpc)} to ${price(now.cpc)}.`, "down"),
+      cause(
+        "Conversions per click",
+        change(rate(now), rate(before)),
+        `From ${percent(rate(before))} to ${percent(rate(now))} of the clicks.`,
+        "up",
+      ),
+    ];
   }
-  if (campaigns.length < 2) return [...found, ...withoutConversions(campaigns)];
 
   const byCpa = campaigns
     .map((campaign) => {
@@ -49,11 +98,8 @@ export function findings(campaigns: CampaignRow[], range: ComparedRange, currenc
   const best = byCpa.at(-1);
 
   if (worst && worst.cpa > 0.05) {
-    // CPA is CPC divided by conversions per click, so one of the two explains it.
-    const rate = ({ conversions, clicks }: typeof now) => (clicks ? (conversions ?? 0) / clicks : null);
     const cpc = change(worst.now.cpc, worst.before.cpc) ?? 0;
     const perClick = change(rate(worst.now), rate(worst.before)) ?? 0;
-    const percent = (value: number | null) => formatMetric(value, "percent", currency);
     const reason =
       cpc >= -perClick
         ? `${metric("cpc").label} moved from ${price(worst.before.cpc)} to ${price(worst.now.cpc)}.`
@@ -91,6 +137,8 @@ function withoutConversions(campaigns: CampaignRow[]): Finding[] {
     },
   ];
 }
+
+const formatDays = (days: number) => (days === 1 ? "day" : `${days} days`);
 
 const moved = (value: number | null) =>
   value === null || Math.abs(value) < 0.005 ? "did not change" : `${value > 0 ? "rose" : "fell"} ${formatWhole(value)}`;

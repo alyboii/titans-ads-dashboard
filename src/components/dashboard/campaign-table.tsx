@@ -19,7 +19,13 @@ import type { CampaignRow } from "@/lib/selection";
 import { cn } from "@/lib/utils";
 import { Change } from "./change";
 
-type Row = { campaign: CampaignRow; now: Totals; cpaChange: number | null };
+type Row = {
+  campaign: CampaignRow;
+  now: Totals;
+  cpaChange: number | null;
+  /** Spend as a part of the highest spend in the table. */
+  shareOfMost: number;
+};
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -50,7 +56,10 @@ const columns = helper.columns([
       sortFn: "basic",
       sortUndefined: "last",
       sortDescFirst: true,
-      cell: ({ row }) => formatMetric(row.original.now[key], kind, row.original.campaign.account.currency),
+      cell: ({ row }) => {
+        const text = formatMetric(row.original.now[key], kind, row.original.campaign.account.currency);
+        return key === "spend" ? <Spend share={row.original.shareOfMost}>{text}</Spend> : text;
+      },
     }),
   ),
   helper.accessor(({ cpaChange }) => cpaChange ?? undefined, {
@@ -74,14 +83,14 @@ type Props = {
 };
 
 export function CampaignTable({ campaigns, range, compare, currency, selectedId, onSelect }: Props) {
-  const data = useMemo<Row[]>(
-    () =>
-      campaigns.map((campaign) => {
-        const now = totals([campaign], range);
-        return { campaign, now, cpaChange: change(now.cpa, totals([campaign], range.previous).cpa) };
-      }),
-    [campaigns, range],
-  );
+  const data = useMemo<Row[]>(() => {
+    const rows = campaigns.map((campaign) => {
+      const now = totals([campaign], range);
+      return { campaign, now, cpaChange: change(now.cpa, totals([campaign], range.previous).cpa) };
+    });
+    const most = Math.max(...rows.map(({ now }) => now.spend));
+    return rows.map((row) => ({ ...row, shareOfMost: most > 0 ? row.now.spend / most : 0 }));
+  }, [campaigns, range]);
   const table = useTable({
     features,
     columns,
@@ -172,7 +181,7 @@ export function CampaignTable({ campaigns, range, compare, currency, selectedId,
                       <td
                         key={cell.id}
                         className={cn(
-                          "h-[52px]",
+                          "relative h-[52px]",
                           isText(cell.column.id) && "text-left",
                           cell.getValue() === undefined && "text-subtle",
                         )}
@@ -207,6 +216,16 @@ export function CampaignTable({ campaigns, range, compare, currency, selectedId,
 }
 
 const isText = (columnId: string) => columnId === "name" || columnId === "status";
+
+/** The bar shows at a glance which campaigns the money goes to. */
+function Spend({ share, children }: { share: number; children: string }) {
+  return (
+    <>
+      {children}
+      <span aria-hidden="true" className="absolute right-3 bottom-2 h-1 bg-previous/60" style={{ width: `${share * 72}px` }} />
+    </>
+  );
+}
 
 function Status({ status }: { status: CampaignStatus }) {
   const Icon = status === "WITH_ISSUES" ? TriangleAlert : status === "ACTIVE" ? null : CirclePause;

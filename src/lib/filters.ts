@@ -33,7 +33,8 @@ export const filterParsers = {
   since: parseAsString,
   until: parseAsString,
   compare: parseAsBoolean.withDefault(true),
-  metric: parseAsStringLiteral(METRICS.map(({ key }) => key)).withDefault("spend"),
+  /** Not set: the chart shows CPA, the subject of the headline, or spend if there is no CPA. */
+  metric: parseAsStringLiteral(METRICS.map(({ key }) => key)),
 };
 
 export type Filters = inferParserType<typeof filterParsers>;

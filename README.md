@@ -2,7 +2,7 @@
 
 A read-only web dashboard for Meta (Facebook) Business Managers, ad accounts and campaigns. Built for the Titans Media technical assessment.
 
-![The dashboard with sample data: seven metrics, a chart per day, and what changed](docs/dashboard.png)
+![The dashboard with sample data: the result in one sentence, seven metrics, a chart that compares each day with the previous period, and what changed](docs/dashboard.png)
 
 **The numbers in this project are invented.** No Meta access was available, so the dashboard runs on sample data in the format of Meta's API, and says "Sample data" at the top. With an access token it uses the real API through the same code. That was tested up to Meta rejecting an invalid token, not with real campaigns.
 
@@ -48,15 +48,7 @@ All of them are read on the server only. [.env.example](.env.example) lists them
 
 ## How it works
 
-```mermaid
-flowchart LR
-  Browser --> Session["Session check"]
-  Session --> Server["Pages and API routes"]
-  Server --> Cache["Cache, 15 min"]
-  Cache --> Client["Read-only Meta client"]
-  Client --> Meta["Meta Graph API v27.0"]
-  Client -. no token .-> Sample["Sample data"]
-```
+![The browser asks the server. A session check, the routes and a 15-minute cache come before the read-only Meta client, the only part that talks to Meta and holds the access token. Without a token, sample data answers.](docs/data-flow.svg)
 
 | Part | Where |
 | --- | --- |
@@ -78,6 +70,9 @@ flowchart LR
 - **28 days instead of 30.** Four full weeks compare the same weekdays with each other. Today is left out, because it is not over yet.
 - **Data is kept for 15 minutes,** which is how often Meta updates it. If a refresh fails, the last numbers stay, together with their age and the reason.
 - **Different currencies are never added up.** The dashboard asks for one ad account instead.
+- **The result comes first.** One sentence says what a conversion costs and how that changed. The chart below shows the same metric until another one is chosen. Fixed rules write the sentence, not AI.
+- **Color means better or worse.** The space between the two periods is green where the day did better and amber where it did worse. Spend stays gray, because more of it is neither good nor bad. Red only marks the brand, the current period and the selection.
+- **The chart may zoom in.** If all values lie close together, the axis does not start at zero, because the two periods would look the same. The labels on the axis show where it starts. Bars always start at zero.
 - **Filters live in the address,** so a view can be reloaded, shared and undone with the Back button. A shared link also survives the sign-in page.
 - **Claude writes words, not numbers.** The server calculates every figure. If the text contains a figure that is not in the data, it is not shown. A summary is only requested after a click.
 
@@ -119,3 +114,5 @@ They cover sign-in, protected endpoints, filters, the calendar, error screens, k
 ## Built with
 
 [Next.js](https://github.com/vercel/next.js), [React](https://github.com/facebook/react), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Recharts](https://github.com/recharts/recharts), [TanStack Query](https://github.com/TanStack/query) and [Table](https://github.com/TanStack/table), [nuqs](https://github.com/47ng/nuqs), [React DayPicker](https://github.com/gpbl/react-day-picker), [Radix UI](https://github.com/radix-ui/primitives), [NumberFlow](https://github.com/barvian/number-flow), [Matter.js](https://github.com/liabru/matter-js), [iron-session](https://github.com/vvo/iron-session), [Zod](https://github.com/colinhacks/zod), [Lucide](https://github.com/lucide-icons/lucide) and the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript). The font is [Lato](src/fonts/OFL.txt) (Open Font License).
+
+The design was reviewed with the published rules of [Impeccable](https://github.com/pbakaus/impeccable), [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) and [Taste](https://github.com/Leonxlnx/taste-skill). The diagram follows [Diagram Design](https://github.com/cathrynlavery/diagram-design). None of their code is part of this app.

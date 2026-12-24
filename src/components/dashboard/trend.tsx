@@ -2,7 +2,7 @@
 
 import { ChartLine, Table } from "lucide-react";
 import { useState } from "react";
-import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { dailyTotals, type ComparedRange } from "@/lib/ads";
 import { formatDay, formatMetric, formatTick } from "@/lib/format";
@@ -10,6 +10,7 @@ import { change, metric, type MetricKey } from "@/lib/metrics";
 import { isAlone, ticks } from "@/lib/scale";
 import type { CampaignRow } from "@/lib/selection";
 import { Change } from "./change";
+import { ChartGap } from "./chart-gap";
 
 type Point = { date: string; now: number | null; dateBefore: string; before: number | null };
 
@@ -23,7 +24,7 @@ type Props = {
 
 export function Trend({ campaigns, range, selected, compare, currency }: Props) {
   const [view, setView] = useState<"chart" | "table">("chart");
-  const { label } = metric(selected);
+  const { label, better } = metric(selected);
   const before = dailyTotals(campaigns, range.previous);
   const points: Point[] = dailyTotals(campaigns, range).map((day, index) => ({
     date: day.date,
@@ -36,11 +37,17 @@ export function Trend({ campaigns, range, selected, compare, currency }: Props) 
     <section aria-label={`${label} per day`} className="flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 className="text-[17px] leading-8 font-black">{label} per day</h2>
-        <div className="flex items-center gap-[18px] text-[13px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-[18px] gap-y-1 text-[13px] text-muted-foreground">
           {compare && view === "chart" && (
             <>
-              <Key className="bg-brand-bright">This period</Key>
-              <Key className="bg-previous">Previous period</Key>
+              <Key className="h-0.5 bg-brand-bright">This period</Key>
+              <Key className="border-t-2 border-dashed border-previous">Previous period</Key>
+              {better && (
+                <>
+                  <Key className="h-2.5 bg-good/35">Better</Key>
+                  <Key className="h-2.5 bg-bad/35">Worse</Key>
+                </>
+              )}
             </>
           )}
           <Button
@@ -70,7 +77,7 @@ export function Trend({ campaigns, range, selected, compare, currency }: Props) 
 function Key({ className, children }: { className: string; children: string }) {
   return (
     <span className="flex items-center gap-[7px]">
-      <span aria-hidden="true" className={`h-0.5 w-4 ${className}`} />
+      <span aria-hidden="true" className={`w-4 ${className}`} />
       {children}
     </span>
   );
@@ -79,27 +86,27 @@ function Key({ className, children }: { className: string; children: string }) {
 type ViewProps = Omit<Props, "campaigns" | "range"> & { points: Point[] };
 
 function Chart({ points, selected, compare, currency }: ViewProps) {
-  const { label, kind } = metric(selected);
-  const values = points.flatMap(({ now, before }) => (compare ? [now, before] : [now]));
-  const axis = ticks(Math.max(0, ...values.filter((value) => value !== null)));
-  const top = axis[axis.length - 1];
+  const { label, kind, better } = metric(selected);
+  const values = points.flatMap(({ now, before }) => (compare ? [now, before] : [now])).filter((value) => value !== null);
+  const axis = ticks(Math.max(0, ...values), Math.min(...values));
   const last = points.length - 1;
   const nowValues = points.map(({ now }) => now);
   const beforeValues = points.map(({ before }) => before);
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <ComposedChart
+      <LineChart
         data={points}
-        margin={{ top: 12, right: 14, bottom: 0, left: 0 }}
+        // The note about the widest gap goes above the lines, where nothing can cross it.
+        margin={{ top: 34, right: 14, bottom: 0, left: 0 }}
         title={`${label} per day. Use the arrow keys to read each day.`}
       >
         <CartesianGrid vertical={false} stroke="var(--line)" />
         <YAxis
           width={56}
-          domain={[0, top]}
+          domain={[axis[0], axis[axis.length - 1]]}
           ticks={axis}
-          tickFormatter={(value: number) => formatTick(value, kind, currency, top)}
+          tickFormatter={(value: number) => formatTick(value, kind, currency, axis)}
           tick={{ fill: "var(--text-3)", fontSize: 12 }}
           tickMargin={8}
           axisLine={false}
@@ -130,10 +137,22 @@ function Chart({ points, selected, compare, currency }: ViewProps) {
           animationDuration={120}
         />
         {compare && (
+          <ChartGap
+            dates={points.map(({ date }) => date)}
+            now={nowValues}
+            before={beforeValues}
+            better={better}
+            describe={(index) =>
+              `${formatDay(points[index].date)}: ${formatMetric(nowValues[index], kind, currency)}, was ${formatMetric(beforeValues[index], kind, currency)} on ${formatDay(points[index].dateBefore)}`
+            }
+          />
+        )}
+        {compare && (
           <Line
             dataKey="before"
             stroke="var(--previous)"
             strokeWidth={1.5}
+            strokeDasharray="5 4"
             dot={({ key, index, cx, cy }) =>
               isAlone(beforeValues, index) ? <circle key={key} cx={cx} cy={cy} r={2.5} fill="var(--previous)" /> : <g key={key} />
             }
@@ -141,12 +160,10 @@ function Chart({ points, selected, compare, currency }: ViewProps) {
             animationDuration={650}
           />
         )}
-        <Area
+        <Line
           dataKey="now"
           stroke="var(--brand-bright)"
           strokeWidth={2}
-          fill="var(--brand-bright)"
-          fillOpacity={0.1}
           // Marks the latest day. The other days get a dot while pointed at.
           dot={({ key, index, cx, cy }) =>
             index === last && nowValues[index] !== null ? (
@@ -160,7 +177,7 @@ function Chart({ points, selected, compare, currency }: ViewProps) {
           activeDot={{ r: 5, fill: "var(--brand-bright)", stroke: "var(--ink)", strokeWidth: 2 }}
           animationDuration={650}
         />
-      </ComposedChart>
+      </LineChart>
     </ResponsiveContainer>
   );
 }
