@@ -13,11 +13,10 @@ import { formatAge, formatPeriod } from "@/lib/format";
 import { problemText, problemTitle } from "@/lib/problem-text";
 import type { AccountReport, ApiError, BusinessList, Report } from "@/lib/report";
 import { select } from "@/lib/selection";
-import type { Writer } from "@/lib/summary";
 import { cn } from "@/lib/utils";
 import { AccountComparison } from "./account-comparison";
-import { AiSummary } from "./ai-summary";
 import { CampaignTable } from "./campaign-table";
+import { ClaudeSummary } from "./claude-summary";
 import { CpaComparison } from "./cpa-comparison";
 import { FilterBar } from "./filter-bar";
 import { Header } from "./header";
@@ -35,8 +34,8 @@ type Props = {
   email: string;
   list: BusinessList;
   initial: InitialReport | null;
-  /** Null without an API key for a language model. */
-  writer: Writer | null;
+  /** False without an Anthropic API key. */
+  claude: boolean;
 };
 
 export function Dashboard(props: Props) {
@@ -62,7 +61,7 @@ export function Dashboard(props: Props) {
   );
 }
 
-function View({ email, list, initial, writer }: Props) {
+function View({ email, list, initial, claude }: Props) {
   const [filters, setFilters] = useQueryStates(filterParsers);
   const change = (next: Partial<Filters>) => {
     // Back undoes a step to other data. Looking at the same data differently is not a step.
@@ -98,7 +97,7 @@ function View({ email, list, initial, writer }: Props) {
           business={business}
           report={report}
           range={range}
-          writer={writer}
+          claude={claude}
           filters={filters}
           change={change}
           loading={query.isPlaceholderData}
@@ -123,7 +122,7 @@ type ContentProps = {
   business: Business;
   report: Report;
   range: Report["range"];
-  writer: Writer | null;
+  claude: boolean;
   filters: Filters;
   change: (next: Partial<Filters>) => void;
   loading: boolean;
@@ -132,7 +131,7 @@ type ContentProps = {
   onRefresh: () => void;
 };
 
-function Content({ business, report, range, writer, filters, change, loading, ...refresh }: ContentProps) {
+function Content({ business, report, range, claude, filters, change, loading, ...refresh }: ContentProps) {
   const selection = useMemo(
     () => select(report, { account: filters.account, campaign: filters.campaign, status: filters.status }),
     [report, filters.account, filters.campaign, filters.status],
@@ -249,9 +248,8 @@ function Content({ business, report, range, writer, filters, change, loading, ..
                   window.scrollTo({ top: 0 });
                 }}
                 summary={
-                  writer ? (
-                    <AiSummary
-                      writer={writer}
+                  claude ? (
+                    <ClaudeSummary
                       businessId={business.id}
                       // From the selection, so an unknown id in the address does not count as another view.
                       view={{ account: account?.account.id ?? null, campaign: campaign?.id ?? null, status: filters.status, days, since, until }}

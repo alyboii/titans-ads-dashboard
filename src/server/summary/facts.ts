@@ -3,6 +3,7 @@ import { countDays } from "@/lib/dates";
 import { shownRange, STATUS_LABELS, type Filters } from "@/lib/filters";
 import { formatChange, formatMetric, formatPeriod, formatWhole } from "@/lib/format";
 import { change, METRICS, type Metric } from "@/lib/metrics";
+import { problemText } from "@/lib/problem-text";
 import type { Report } from "@/lib/report";
 import { select } from "@/lib/selection";
 
@@ -12,8 +13,8 @@ const MAX_NAME = 120;
 export type Facts = ReturnType<typeof summaryFacts>;
 
 /**
- * Everything the model gets to see: finished parts of sentences like "€11.15, was
- * €7.92, up 40.7%". It has nothing to calculate, so it cannot miscalculate.
+ * Everything Claude gets to see: finished parts of sentences like "€11.15, was
+ * €7.92, up 40.7%". Claude has nothing to calculate, so it cannot miscalculate.
  * Returns null if this view has no numbers that belong together.
  */
 export function summaryFacts(
@@ -45,10 +46,9 @@ export function summaryFacts(
       ...compare([row], range, currency),
     })),
     smallerCampaignsNotListed: Math.max(0, counted.length - MAX_CAMPAIGNS),
-    // One campaign is complete, whatever happened to other accounts.
-    accountsWithoutData: (campaign ? [] : account ? [account] : report.accounts)
+    accountsWithoutData: (account ? [account] : report.accounts)
       .filter(({ campaigns }) => !campaigns)
-      .map(({ account }) => short(account.name)),
+      .map(({ account, problem }) => `${short(account.name)}: ${problem ? problemText(problem) : "no data"}`),
   };
 }
 

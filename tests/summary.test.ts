@@ -5,7 +5,6 @@ import { createAdsService } from "@/server/ads/service";
 import { createClaude } from "@/server/summary/claude";
 import { SummaryError } from "@/server/summary/errors";
 import { summaryFacts } from "@/server/summary/facts";
-import { createGemini } from "@/server/summary/gemini";
 import { inventedFigures } from "@/server/summary/numbers";
 import { createSummaries } from "@/server/summary/service";
 
@@ -21,7 +20,7 @@ beforeEach(() => {
 });
 afterEach(() => void vi.restoreAllMocks());
 
-describe("the facts for the model", () => {
+describe("the facts for Claude", () => {
   it("are finished figures with the direction already worked out", async () => {
     const facts = summaryFacts(await load(), everything)!;
     expect(facts.view).toBe("All ad accounts of Velora Fitness");
@@ -36,12 +35,11 @@ describe("the facts for the model", () => {
     const facts = summaryFacts(report, { ...everything, account: report.accounts[1].account.id, campaign: first.id, days: 7 })!;
     expect(facts.view).toBe(`The campaign ${first.name}`);
     expect(facts.campaigns).toHaveLength(1);
-    expect(facts.accountsWithoutData).toEqual([]);
     expect(facts.period).toContain("7 days");
   });
 
   it("name the accounts that are missing", async () => {
-    expect(summaryFacts(await load(), everything)!.accountsWithoutData).toEqual(["Velora PL"]);
+    expect(summaryFacts(await load(), everything)!.accountsWithoutData).toEqual([expect.stringContaining("No access")]);
   });
 
   it("do not exist for currencies that cannot be added up, or without campaigns", async () => {
@@ -52,7 +50,7 @@ describe("the facts for the model", () => {
   });
 });
 
-describe("the check of the model's figures", () => {
+describe("the check of Claude's figures", () => {
   const facts = '{"CPA":"€11.15, was €7.92, up 40.7%","Spend":"€15,594","Impressions":"1,880,000"}';
   it.each([
     ["CPA rose 40.7% to €11.15, from €7.92.", []],
@@ -115,76 +113,6 @@ describe("asking Claude", () => {
     const { result } = await ask(answer);
     expect(result).toBeInstanceOf(SummaryError);
     expect(result).toMatchObject({ problem });
-    expect(logged).not.toContain("secret-key");
-    expect(logged).not.toContain("Cos");
-  });
-});
-
-describe("asking Gemini", () => {
-  const good: Summary = { headline: "Costs are up", text: "CPA rose.", checks: ["Look at the audience."] };
-  const interaction = (content: unknown, status = "completed") =>
-    Response.json({
-      id: "int_1",
-      status,
-      steps: [
-        { type: "thought", signature: "abc" },
-        { type: "model_output", content: [{ type: "text", text: typeof content === "string" ? content : JSON.stringify(content) }] },
-      ],
-    });
-  const refusal = (status: number, code: string) => Response.json({ error: { code, message: "no" } }, { status });
-
-  async function ask(...answers: (() => Response)[]) {
-    const fetch = vi.fn<typeof globalThis.fetch>(async () => (answers.length > 1 ? answers.shift()! : answers[0])());
-    const facts = summaryFacts(await load(), everything)!;
-    const result = await createGemini({ apiKey: "secret-key", fetch, retryDelay: 0 })(facts).catch((error: unknown) => error);
-    return { fetch, result, facts };
-  }
-
-  it("sends the figures and rules, the key only as a header, and asks Google not to keep them", async () => {
-    const { fetch, result, facts } = await ask(() => interaction(good));
-    expect(result).toEqual(good);
-    const [url, init] = fetch.mock.calls[0];
-    const body = JSON.parse(init!.body as string);
-    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/interactions");
-    expect(init!.body).not.toContain("secret-key");
-    expect(new Headers(init!.headers).get("x-goog-api-key")).toBe("secret-key");
-    expect(body).toMatchObject({ model: "gemini-3.5-flash-lite", store: false, generation_config: { thinking_level: "low" } });
-    expect(body.response_format.schema.required).toEqual(["headline", "text", "checks"]);
-    expect(body.response_format.schema).not.toHaveProperty("$schema");
-    expect(JSON.parse(body.input)).toEqual(facts);
-  });
-
-  it("asks once more after an invented figure", async () => {
-    const { fetch, result } = await ask(() => interaction({ ...good, text: "CPA rose 987%." }), () => interaction(good));
-    expect(result).toEqual(good);
-    expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it("tries another model when Google is busy, but not with a wrong key", async () => {
-    const busy = await ask(() => refusal(503, "service_unavailable"), () => interaction(good));
-    expect(busy.result).toEqual(good);
-    expect(JSON.parse(busy.fetch.mock.calls[1][1]!.body as string).model).toBe("gemini-helium");
-    const wrongKey = await ask(() => refusal(401, "authentication"));
-    expect(wrongKey.fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    ["figures are wrong twice", () => interaction({ ...good, checks: ["Lower it by 987%."] }), "unusable"],
-    ["the answer is cut off", () => interaction('{"headline":"Cos', "incomplete"), "unusable"],
-    ["the answer ends early but looks whole", () => interaction(good, "incomplete"), "unusable"],
-    ["the answer is not JSON", () => interaction("Costs are up"), "unusable"],
-    ["a part is missing", () => interaction({ headline: "Costs are up" }), "unusable"],
-    ["the answer has another shape", () => Response.json({ candidates: [] }), "unusable"],
-    ["the answer is not from the API", () => new Response("<html>"), "unusable"],
-    ["the key is wrong", () => Response.json([{ error: { code: 400, message: "API key not valid" } }], { status: 400 }), "setup"],
-    ["the free quota is used up", () => refusal(429, "quota_exceeded"), "quota"],
-    ["there are too many requests", () => refusal(429, "rate_limit_exceeded"), "busy"],
-    ["Google is overloaded", () => refusal(503, "service_unavailable"), "busy"],
-    ["Google is out of reach", () => { throw new TypeError("fetch failed"); }, "busy"],
-  ])("gives a reason when %s", async (_, answer, problem) => {
-    const { result } = await ask(answer);
-    expect(result).toBeInstanceOf(SummaryError);
-    expect(result).toMatchObject({ problem, message: expect.stringContaining("Gemini") });
     expect(logged).not.toContain("secret-key");
     expect(logged).not.toContain("Cos");
   });

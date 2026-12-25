@@ -10,9 +10,9 @@ import { connectionText, problemTitle } from "@/lib/problem-text";
 import type { BusinessList, Problem } from "@/lib/report";
 import { ads } from "@/server/ads";
 import { isBadRequest } from "@/server/ads/service";
+import { env } from "@/server/env";
 import { isMetaError } from "@/server/meta/errors";
 import { requireUser } from "@/server/session";
-import { summaryWriter } from "@/server/summary";
 
 export default function DashboardPage({ searchParams }: PageProps<"/">) {
   return (
@@ -69,7 +69,7 @@ async function Loaded({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
       if (isBadRequest(error)) return null;
       throw error;
     });
-  return <Dashboard email={email} list={list} initial={report && { report, range }} writer={summaryWriter()} />;
+  return <Dashboard email={email} list={list} initial={report && { report, range }} claude={Boolean(env().ANTHROPIC_API_KEY)} />;
 }
 
 async function loadBusinesses(): Promise<BusinessList | Problem> {

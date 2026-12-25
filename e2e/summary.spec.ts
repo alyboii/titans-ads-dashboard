@@ -6,11 +6,11 @@ const button = (page: Page) => page.getByRole("button", { name: /Claude/ });
 const summary = (page: Page) => page.getByRole("article", { name: "Summary by Claude" });
 const points = (page: Page) => page.getByRole("button", { name: "Show campaign" });
 
-test("without a key the points by fixed rules stay, and nothing offers a summary", async ({ page }) => {
+test("without a key the points by fixed rules stay, and nothing offers Claude", async ({ page }) => {
   await page.goto("/");
   await expect(points(page).first()).toBeVisible();
   await expect(page.getByText(/Written by fixed rules/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /Summarize/ })).toHaveCount(0);
+  await expect(button(page)).toHaveCount(0);
   expect((await page.request.post("/api/businesses/7001/summary")).status()).toBe(404);
 });
 
@@ -49,22 +49,8 @@ test("a wrong figure or a refused key shows a reason instead of a text", async (
 
   await page.goto(`${WITH_CLAUDE}/?business=7003`);
   await button(page).click();
-  await expect(page.getByText(/Claude did not accept the request. An admin has to check its API key/)).toBeVisible();
+  await expect(page.getByText(/An admin has to check the Anthropic API key/)).toBeVisible();
   await expect(points(page).first()).toBeVisible();
-});
-
-test("Gemini takes Claude's place when only its key is set", async ({ page }) => {
-  const offered = page.getByRole("button", { name: /Gemini/ });
-  await page.goto("http://localhost:3103");
-  await expect(offered).toHaveText("Summarize with Gemini");
-  await offered.click();
-  const text = page.getByRole("article", { name: "Summary by Gemini" });
-  await expect(text).toContainText("Each conversion now costs €");
-  await expect(text).toContainText("Gemini only writes the wording and can be wrong");
-
-  await page.goto("http://localhost:3103/?business=7003");
-  await offered.click();
-  await expect(page.getByText(/Gemini did not accept the request/)).toBeVisible();
 });
 
 test("the summary endpoint needs a session and is not triggered by a link", async ({ page, browser }) => {

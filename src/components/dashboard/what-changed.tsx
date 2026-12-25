@@ -8,7 +8,7 @@ const ICONS = { up: ArrowUp, down: ArrowDown, steady: CircleCheck, warning: Tria
 type Props = {
   findings: Finding[];
   onCampaign: (id: string) => void;
-  /** The model's text goes above the points. They stay, so the two can be compared. */
+  /** Claude's text goes above the points. They stay, so the two can be compared. */
   summary: ReactNode;
 };
 
