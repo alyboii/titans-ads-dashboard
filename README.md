@@ -29,6 +29,8 @@ Each sample business shows a different situation:
 | Harbor Coffee | One ad account has no campaigns. |
 | Oakfield Dental | The user may not list the ad accounts of this business. |
 
+**Weekly report**, at the top of the dashboard, opens one page about the last seven full days, for the business or the ad account in view. Print it or save it as a PDF to send to a client.
+
 To see what happens when the whole connection fails, set `SAMPLE_PROBLEM` to `token`, `permission`, `rate_limit` or `unavailable` in `.env.local`.
 
 ## Settings
@@ -57,6 +59,7 @@ All of them are read on the server only. [.env.example](.env.example) lists them
 | Cache and refresh | [src/server/ads/](src/server/ads/) |
 | Sample data that answers like Meta | [src/server/sample/](src/server/sample/) |
 | Calculations: totals, CTR, CPC, CPA, changes | [src/lib/](src/lib/) |
+| Weekly report | [src/app/weekly/page.tsx](src/app/weekly/page.tsx) and [src/lib/weekly.ts](src/lib/weekly.ts) |
 | Summary by Claude and the check of its figures | [src/server/summary/](src/server/summary/) |
 | Interface | [src/components/dashboard/](src/components/dashboard/) |
 
@@ -71,6 +74,7 @@ All of them are read on the server only. [.env.example](.env.example) lists them
 - **Data is kept for 15 minutes,** which is how often Meta updates it. If a refresh fails, the last numbers stay, together with their age and the reason.
 - **Different currencies are never added up.** The dashboard asks for one ad account instead.
 - **The result comes first.** One sentence says what a conversion costs and how that changed. The chart below shows the same metric until another one is chosen. Fixed rules write the sentence, not AI.
+- **The weekly report cannot disagree with the dashboard.** It is cut out of the same data by the same calculations. It also names the ad accounts that are missing. The browser's print window saves the PDF, so no PDF library is needed.
 - **Color means better or worse.** The space between the two periods is green where the day did better and amber where it did worse. Spend stays gray, because more of it is neither good nor bad. Red only marks the brand, the current period and the selection.
 - **The chart may zoom in.** If all values lie close together, the axis does not start at zero, because the two periods would look the same. The labels on the axis show where it starts. Bars always start at zero.
 - **Filters live in the address,** so a view can be reloaded, shared and undone with the Back button. A shared link also survives the sign-in page.
@@ -83,6 +87,7 @@ All of them are read on the server only. [.env.example](.env.example) lists them
 - Data, failed sign-in counts and summary limits are kept in the memory of one server. After a restart they start again, and several servers each keep their own. A shared store such as Redis would be the next step.
 - Signing out removes the cookie from the browser. A copy made before that stays valid until its 8 hours are over.
 - Five failed sign-ins block one email from one network address for 15 minutes. The address comes from `x-forwarded-for`, so a host other than Vercel must set that header itself.
+- Right after a page reload, pressing Back twice very quickly can leave the last filter in place. The browser test for this fails now and then.
 - Campaigns with other objectives, such as traffic, show no conversions or CPA. Custom conversions are not counted.
 - A period can have up to 90 days. Meta only has numbers for the last 37 months.
 - The figure check does not notice a correct figure that is credited to the wrong campaign.

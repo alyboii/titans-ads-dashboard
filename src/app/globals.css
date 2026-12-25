@@ -146,6 +146,43 @@
   }
 }
 
+/* The weekly report is white, because it is made to be printed or sent as a PDF. */
+.paper {
+  color-scheme: light;
+  --ink: #ffffff;
+  --text: #151515;
+  --text-2: #595959;
+  --text-3: #6b6b6b;
+  --line: #dcdcdc;
+  --good: #1d7a38;
+  --bad: #955800;
+}
+.paper-head {
+  background: #000000;
+  border-left: 12px solid var(--brand);
+  color: #f4f4f4;
+  print-color-adjust: exact;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  /* Next.js keeps the last page in the document, hidden. A hidden report must not restyle the dashboard. */
+  :is(html, body):has(.paper):not(:has([style*="display: none"] .paper)) {
+    height: auto;
+    background: #ffffff;
+  }
+  body:has(.paper):not(:has([style*="display: none"] .paper)) .slab {
+    display: none;
+  }
+  /* About eight campaigns fit on one page. Longer tables go on between two rows. */
+  .paper {
+    max-width: none;
+    zoom: 0.8;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

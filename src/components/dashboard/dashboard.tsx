@@ -7,7 +7,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { totals, type Business } from "@/lib/ads";
-import { filterParsers, pickedRange, shownRange, type Filters } from "@/lib/filters";
+import { filterParsers, pickedRange, reportPath, shownRange, type Filters } from "@/lib/filters";
 import { findings, verdict } from "@/lib/findings";
 import { formatAge, formatPeriod } from "@/lib/format";
 import { problemText, problemTitle } from "@/lib/problem-text";
@@ -299,6 +299,7 @@ function Content({ business, report, range, claude, filters, change, loading, ..
         sample={report.source === "sample"}
         savedAt={saved.length ? Math.min(...saved) : null}
         serverTime={report.createdAt}
+        weeklyPath={reportPath("/weekly", business.id, account?.account.id ?? null)}
         {...refresh}
       />
       <div aria-busy={loading} className={cn("transition-opacity", loading && "opacity-50")}>

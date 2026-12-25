@@ -46,6 +46,10 @@ const serialize = createSerializer(filterParsers);
 /** The dashboard address for a query string from outside. Only filters with a valid value are kept. */
 export const viewPath = (search: string): string => serialize("/", loadFilters(search));
 
+/** The address of the dashboard or the weekly report for a business and one or all of its accounts. */
+export const reportPath = (path: "/" | "/weekly", business: string, account: string | null): string =>
+  serialize(path, { business, account });
+
 /** The dates someone picked, or null for "the last N days". Broken dates count as not picked. */
 export function pickedRange({ since, until }: Pick<Filters, "since" | "until">): Range | null {
   if (since === null || until === null) return null;

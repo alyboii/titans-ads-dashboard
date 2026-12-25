@@ -1,8 +1,9 @@
 "use client";
 
-import { Database, RefreshCw } from "lucide-react";
+import { Database, FileText, RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { formatAge } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +29,8 @@ type Props = {
   /** When the oldest numbers on the page came from Meta. */
   savedAt: number | null;
   serverTime: number;
+  /** The address of the weekly report for the business or account in view. */
+  weeklyPath: string;
   refreshing: boolean;
   refreshFailed: boolean;
   onRefresh: () => void;
@@ -57,6 +60,10 @@ export function Header(props: Props) {
             ? "Refresh failed, try again"
             : props.savedAt !== null && `Updated ${formatAge(props.savedAt, now)}`}
         </span>
+        <Link href={props.weeklyPath} prefetch={false} className={cn(buttonVariants({ variant: "outline" }), "text-foreground")}>
+          <FileText aria-hidden="true" />
+          Weekly report
+        </Link>
         <Button
           variant="outline"
           className="text-foreground"
