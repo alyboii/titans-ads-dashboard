@@ -41,6 +41,6 @@ export const refreshReport = (businessId: string, range: Range | null) =>
 export type SummaryView = Pick<Filters, "account" | "campaign" | "status" | "days" | "since" | "until">;
 const serialize = createSerializer(filterParsers);
 
-/** Has Claude describe one view. This costs money, so it only runs after a click. */
+/** Has a language model describe one view. This can cost money, so it only runs after a click. */
 export const writeSummary = (businessId: string, view: SummaryView, signal?: AbortSignal) =>
   call<Summary>(`/api/businesses/${encodeURIComponent(businessId)}/summary${serialize(view)}`, { method: "POST", signal });

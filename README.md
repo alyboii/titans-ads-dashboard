@@ -42,6 +42,7 @@ All of them are read on the server only. [.env.example](.env.example) lists them
 | `META_ACCESS_TOKEN` | no | Connects to Meta. Empty: sample data. |
 | `META_APP_SECRET` | no | Signs each request, for Meta apps that require it. |
 | `ANTHROPIC_API_KEY` | no | Adds a button that lets Claude summarize the current view. |
+| `GEMINI_API_KEY` | no | The same with Gemini, which has a free tier. With both keys, Claude writes. |
 | `SAMPLE_PROBLEM` | no | Shows an error screen. Only works with sample data. |
 
 **To connect a real Meta account,** create a token with the `ads_read` and `business_management` permissions and set it as `META_ACCESS_TOKEN`. A system user token suits a server best, because it does not depend on one person's login.
@@ -57,7 +58,7 @@ All of them are read on the server only. [.env.example](.env.example) lists them
 | Cache and refresh | [src/server/ads/](src/server/ads/) |
 | Sample data that answers like Meta | [src/server/sample/](src/server/sample/) |
 | Calculations: totals, CTR, CPC, CPA, changes | [src/lib/](src/lib/) |
-| Summary by Claude and the check of its figures | [src/server/summary/](src/server/summary/) |
+| Summary by Claude or Gemini, and the check of its figures | [src/server/summary/](src/server/summary/) |
 | Interface | [src/components/dashboard/](src/components/dashboard/) |
 
 ## Decisions
@@ -74,7 +75,7 @@ All of them are read on the server only. [.env.example](.env.example) lists them
 - **Color means better or worse.** The space between the two periods is green where the day did better and amber where it did worse. Spend stays gray, because more of it is neither good nor bad. Red only marks the brand, the current period and the selection.
 - **The chart may zoom in.** If all values lie close together, the axis does not start at zero, because the two periods would look the same. The labels on the axis show where it starts. Bars always start at zero.
 - **Filters live in the address,** so a view can be reloaded, shared and undone with the Back button. A shared link also survives the sign-in page.
-- **Claude writes words, not numbers.** The server calculates every figure. If the text contains a figure that is not in the data, it is not shown. A summary is only requested after a click.
+- **The AI model writes words, not numbers.** The server calculates every figure. If the text contains a figure that is not in the data, it is not shown. A summary is only requested after a click.
 
 ## Limits
 
@@ -86,7 +87,8 @@ All of them are read on the server only. [.env.example](.env.example) lists them
 - Campaigns with other objectives, such as traffic, show no conversions or CPA. Custom conversions are not counted.
 - A period can have up to 90 days. Meta only has numbers for the last 37 months.
 - The figure check does not notice a correct figure that is credited to the wrong campaign.
-- The summary was tested against a stand-in server, not with a real API key.
+- Summaries by Gemini were tested with a real key and sample data. Summaries by Claude were only tested against a stand-in server.
+- Google may use what a free Gemini key sends to improve its products, and its terms ask for a paid key if people in the EEA, Switzerland or the United Kingdom use the app. Keep a free key to sample data and your own demo.
 
 ## Checks
 
@@ -109,7 +111,7 @@ They cover sign-in, protected endpoints, filters, the calendar, error screens, k
 
 1. Import the repository at [vercel.com/new](https://vercel.com/new). The defaults are right for Next.js.
 2. Add `SESSION_SECRET` and `AUTH_USERS` as environment variables. Copy the values from your `.env.local`.
-3. Deploy. Add `META_ACCESS_TOKEN` or `ANTHROPIC_API_KEY` later in the same place, then deploy again.
+3. Deploy. Add `META_ACCESS_TOKEN` or a key for the summary later in the same place, then deploy again.
 
 ## Built with
 

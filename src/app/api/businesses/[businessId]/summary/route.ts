@@ -9,12 +9,12 @@ export const maxDuration = 60;
 
 /**
  * Takes the same filters as the page and nothing else. The server looks up the
- * figures itself, so nobody can use this endpoint to send Claude other text.
+ * figures itself, so nobody can use this endpoint to send the model other text.
  */
 export const POST = endpoint(
   async (request, { params }: RouteContext<"/api/businesses/[businessId]/summary">, user) => {
     const summarize = summaries();
-    if (!summarize) throw new BadRequest("Claude is not set up on this server.", 404);
+    if (!summarize) throw new BadRequest("No AI model is set up on this server.", 404);
 
     const { businessId } = await params;
     const filters = loadFilters(new URL(request.url).searchParams);

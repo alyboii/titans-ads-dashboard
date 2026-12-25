@@ -7,7 +7,7 @@ function figures(text: string): string[] {
 }
 
 /**
- * Figures in Claude's text that are not in the facts it was given. A language
+ * Figures in the model's text that are not in the facts it was given. A language
  * model can write a wrong number that looks right, so this is checked by code.
  */
 export function inventedFigures(text: string, facts: string): string[] {

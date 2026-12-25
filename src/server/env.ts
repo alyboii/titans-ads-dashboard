@@ -25,6 +25,9 @@ const schema = z.object({
   META_ACCESS_TOKEN: optional,
   META_APP_SECRET: optional,
   ANTHROPIC_API_KEY: optional,
+  GEMINI_API_KEY: optional,
+  /** Only for the browser tests, which use a stand-in for Google. */
+  GEMINI_HOST: optional.pipe(z.url().optional()),
   SAMPLE_PROBLEM: optional.pipe(z.enum(SAMPLE_PROBLEMS).optional()),
 });
 
